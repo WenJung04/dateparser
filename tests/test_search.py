@@ -1941,6 +1941,25 @@ class TestTranslateSearch(BaseTestCase):
     def test_search_dates_skips_numbers_followed_by_words(self, text: str) -> None:
         self.assertIsNone(search_dates(text, languages=["en"]))
 
+    @parameterized.expand(
+        [
+            param(text="Date 22.06.2020"),
+            param(text="Date: 22.06.2020"),
+            param(text="Date :22.06.2020"),
+            param(text="Date:22.06.2020"),
+        ]
+    )
+    def test_search_dates_after_a_label_and_a_colon(self, text: str) -> None:
+        self.assertEqual(
+            search_dates(text, languages=["de"], settings={"DATE_ORDER": "DMY"}),
+            [("22.06.2020", datetime.datetime(2020, 6, 22))],
+        )
+
+    def test_search_dates_keeps_the_colon_of_a_time(self) -> None:
+        result = search_dates("Uhrzeit:10:30", languages=["de"])
+        assert result is not None
+        self.assertEqual([text for text, _ in result], ["10:30"])
+
     def test_search_dates_in_a_long_run_of_numbers(self) -> None:
         text = "Scores at ABC-123 " + " ".join(str(i % 90 + 10) for i in range(400))
         start = time.perf_counter()

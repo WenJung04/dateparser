@@ -187,6 +187,10 @@ _RE_CHINESE_NUMERAL_DATE = re.compile(
 )
 _RE_CHINESE_NUMERAL = re.compile(f"[{_CHINESE_NUMERALS}]")
 
+# A colon that ends a label glued to a number, as in "Date:22.06.2020" or
+# "Date :22.06.2020". Colons between digits, as in times, are not matched.
+_RE_LABEL_COLON = re.compile(r"(?:(?<=[^\W\d_])|(?<!\S)):(?=\d)")
+
 
 def _has_chinese_numeral_date(text: str) -> bool:
     """True if text contains a full date written with Chinese numerals."""
@@ -1079,6 +1083,9 @@ class Locale:
     def _simplify_split_align(
         self, original: str, settings: "Settings | None"
     ) -> tuple[list[str], list[str]]:
+        # Split a label from the number that follows its colon, so that
+        # "Date:22.06.2020" is searched like "Date: 22.06.2020".
+        original = _RE_LABEL_COLON.sub(": ", original)
         if self._uses_chinese_numeral_dates and _has_chinese_numeral_date(
             normalize_unicode(original)
         ):
